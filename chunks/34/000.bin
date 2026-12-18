@@ -1,0 +1,9 @@
+/* Loaded by the page and embedded in the SVG viewers. */
+@media (any-pointer: fine) {
+  :root, :root * {
+    cursor: url("./assets/spoon-cursor.png") 5 5, auto !important;
+  }
+  a, button:not(:disabled), input[type="range"]:not(:disabled), [role="button"] {
+    cursor: url("./assets/spoon-cursor.png") 5 5, pointer !important;
+  }
+}

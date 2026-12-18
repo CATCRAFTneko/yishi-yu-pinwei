@@ -1,0 +1,208 @@
+function connectPosterVideoPlayer({ getFrame, viewers, pageNav }) {
+  const groups = [
+    ["19", "1", [
+      ["1", "西式蛋糕在中国的百年演变"],
+      ["2", "西式蛋糕在中国的传播路径"],
+      ["3", "中国古代祝寿仪式演变"],
+      ["4", "中西祝寿仪式融合"],
+      ["5", "新时代中国蛋糕市场规模变化"],
+      ["6", "蛋糕消费场景迁移"],
+    ]],
+    ["20", "2", [
+      ["1", "中西方蛋糕制作工艺与技术演变"],
+      ["2", "蛋糕的本土化演变与流行趋势"],
+      ["4.1", "蛋糕文化符号演变 · 时间线"],
+      ["4.2", "蛋糕文化符号演变 · 风味场景"],
+      ["4.3", "蛋糕文化符号演变 · 生日仪式"],
+    ]],
+    ["21", "3", [
+      ["1", "媒介扩张与蛋糕内容增长"],
+      ["2", "生日仪式数字化转译"],
+      ["3", "线上蛋糕消费体验"],
+      ["4", "文化回流"],
+    ]],
+    ["23", "4", [
+      ["1", "全球蛋糕风味代表与地域文化"],
+      ["2", "中国不同地域甜度及口味差异"],
+      ["3", "不同群体对蛋糕口味与品类选择差异"],
+    ]],
+  ];
+  const playlist = groups.flatMap(([frame, number, clips]) =>
+    clips.map(([section, title]) => ({frame, id: number + "." + section, title}))
+  );
+
+  const dialog = document.querySelector("#poster-video-dialog");
+  const heading = dialog.querySelector("h2");
+  const video = dialog.querySelector("video");
+  const status = dialog.querySelector(".video-status");
+  const close = dialog.querySelector(".video-close");
+  const toggle = dialog.querySelector(".video-play");
+  const previous = dialog.querySelector(".video-previous");
+  const next = dialog.querySelector(".video-next");
+  const seek = dialog.querySelector(".video-seek");
+  const time = dialog.querySelector(".video-time");
+  const expectedOrigin = location.protocol === "file:" ? "null" : location.origin;
+  const origin = expectedOrigin === "null" ? "*" : expectedOrigin;
+  const loadedViewers = new WeakSet();
+  let index = -1;
+  let initialId;
+  let loadVersion = 0;
+  let returnRequest;
+
+  function showStatus(message = "") {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function timestamp(seconds) {
+    const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+    return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+  }
+
+  function syncProgress() {
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const current = timestamp(video.currentTime);
+    const total = timestamp(duration);
+    seek.max = duration;
+    seek.value = video.currentTime;
+    seek.disabled = !duration;
+    seek.setAttribute("aria-valuetext", current + " / " + total);
+    time.textContent = current + " / " + total;
+  }
+
+  function syncPlayState() {
+    toggle.textContent = video.ended ? "重播" : video.paused ? "播放" : "暂停";
+  }
+
+  function tryPlay() {
+    const version = loadVersion;
+    video.play().then(() => {
+      if (version === loadVersion && dialog.open) showStatus();
+    }).catch(error => {
+      if (version !== loadVersion || !dialog.open) return;
+      showStatus(error.name === "NotAllowedError"
+        ? "点击「播放」开始视频"
+        : "暂时无法播放这段视频");
+      syncPlayState();
+    });
+  }
+
+  function loadClip(position) {
+    const clip = playlist[position];
+    if (!clip) return;
+    returnRequest = undefined;
+    loadVersion++;
+    video.pause();
+    index = position;
+    const hash = "#frame-" + clip.frame;
+    if (location.hash !== hash) location.hash = hash;
+    heading.textContent = clip.id + "　" + clip.title;
+    previous.disabled = position === 0;
+    next.disabled = position === playlist.length - 1;
+    toggle.disabled = false;
+    dialog.style.removeProperty("--video-ratio");
+    dialog.dataset.video = clip.id;
+    showStatus("正在加载视频…");
+    video.src = "./assets/video/" + clip.id + ".mp4";
+    video.load();
+    syncProgress();
+    syncPlayState();
+
+    if (!dialog.open) {
+      initialId = clip.id;
+      dialog.showModal();
+      document.documentElement.classList.add("poster-video-open");
+    }
+    tryPlay();
+  }
+
+  function sendReturn(viewer) {
+    if (!returnRequest || returnRequest.viewer !== viewer ||
+        viewer.hidden || !loadedViewers.has(viewer)) return;
+    viewer.contentWindow.postMessage({
+      type: "poster:return-to-video",
+      id: returnRequest.id,
+      scroll: returnRequest.scroll,
+    }, origin);
+    if (!returnRequest.scroll) returnRequest = undefined;
+  }
+
+  function dismiss(restoreFocus = true) {
+    if (!dialog.open) return;
+    const clip = playlist[index];
+    loadVersion++;
+    index = -1;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    dialog.close();
+    document.documentElement.classList.remove("poster-video-open");
+    if (restoreFocus && clip.frame === getFrame()) {
+      const viewer = viewers.get(clip.frame);
+      if (viewer.hidden) {
+        pageNav.querySelector("[aria-current=page]")?.focus();
+        return;
+      }
+      returnRequest = {viewer, id: clip.id, scroll: clip.id !== initialId};
+      sendReturn(viewer);
+    }
+  }
+
+  for (const viewer of viewers.values()) {
+    viewer.addEventListener("load", () => {
+      loadedViewers.add(viewer);
+      sendReturn(viewer);
+    });
+  }
+
+  window.addEventListener("message", event => {
+    const viewer = viewers.get(getFrame());
+    if (!viewer || viewer.hidden || event.source !== viewer.contentWindow ||
+        event.origin !== expectedOrigin) return;
+    const {type, id, y} = event.data ?? {};
+    if (type === "poster:video-position" && returnRequest?.viewer === viewer &&
+        returnRequest.id === id && Number.isFinite(y)) {
+      const top = viewer.getBoundingClientRect().top + scrollY + y;
+      window.scrollTo(0, Math.max(0, top - pageNav.offsetHeight - 12));
+      returnRequest = undefined;
+    }
+    if (type === "poster:play-video" && !dialog.open) {
+      const position = playlist.findIndex(clip => clip.id === id && clip.frame === getFrame());
+      if (position !== -1) loadClip(position);
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    if (dialog.open && playlist[index]?.frame !== getFrame()) dismiss(false);
+  });
+  close.addEventListener("click", () => dismiss());
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    dismiss();
+  });
+  previous.addEventListener("click", () => loadClip(index - 1));
+  next.addEventListener("click", () => loadClip(index + 1));
+  toggle.addEventListener("click", () => {
+    if (video.paused) tryPlay();
+    else video.pause();
+  });
+  seek.addEventListener("input", () => {
+    video.currentTime = Number(seek.value);
+    syncProgress();
+  });
+  video.addEventListener("loadedmetadata", () => {
+    if (!dialog.open) return;
+    const ratio = video.videoWidth / video.videoHeight;
+    if (ratio > 0 && Number.isFinite(ratio)) dialog.style.setProperty("--video-ratio", ratio);
+    syncProgress();
+  });
+  video.addEventListener("timeupdate", syncProgress);
+  video.addEventListener("pause", syncPlayState);
+  video.addEventListener("play", syncPlayState);
+  video.addEventListener("ended", syncPlayState);
+  video.addEventListener("error", () => {
+    if (!dialog.open || !video.error) return;
+    showStatus("无法打开这段视频，可切换到上一段或下一段。");
+    toggle.disabled = true;
+  });
+}

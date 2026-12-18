@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>仪式与品味 · 数字展板</title>
+  <link rel="stylesheet" href="./cover.css">
+  <link rel="stylesheet" href="./video-player.css">
+  <link rel="stylesheet" href="./spoon-cursor.css">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: #e7cebc;
+      color: #4a265a;
+    }
+
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+
+    .page-nav {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .35rem;
+      padding: .55rem clamp(.55rem, 2vw, 1.3rem);
+      border-bottom: 1px solid #4a265a26;
+      background: #b33c44;
+      color: #fff6e8;
+      font-family: "Fusion Pixel", "Microsoft YaHei", sans-serif;
+    }
+
+    .page-nav a {
+      display: block;
+      padding: .55rem .8rem;
+      border-radius: .35rem;
+      color: inherit;
+      font-size: 1rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .page-nav a:hover { background: #ffffff25; }
+    .page-nav a[aria-current="page"] {
+      background: #772039;
+      color: #fffaf6;
+    }
+    .page-nav a:focus-visible { outline: .15rem solid #fff6e8; outline-offset: .15rem; }
+
+    .board {
+      position: relative;
+      margin: 0;
+    }
+
+    .board-image {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .board-interactive {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3508 / 4961;
+      border: 0;
+    }
+
+    .chart-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .file-prompt {
+      box-sizing: border-box;
+      display: grid;
+      align-content: center;
+      justify-items: start;
+      gap: 1rem;
+      width: min(34rem, 100% - 3rem);
+      min-height: calc(100vh - 3.4rem);
+      min-height: calc(100svh - 3.4rem);
+      margin-inline: auto;
+      padding-block: 2rem;
+    }
+
+    .file-prompt h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.5rem); }
+    .file-prompt p { margin: 0; line-height: 1.65; }
+    .file-prompt button {
+      padding: .75rem 1.25rem;
+      border: 0;
+      border-radius: .35rem;
+      background: #4a265a;
+      color: #fffaf6;
+      font: inherit;
+      cursor: pointer;
+    }
+    .file-prompt button:focus-visible { outline: .18rem solid #4a265a; outline-offset: .22rem; }
+  </style>
+</head>
+<body>
+  <nav class="page-nav" aria-label="展板页面" hidden>
+    <a class="cover-link" href="#cover">封面</a>
+    <a href="#frame-19">蛋糕全球本土化</a>
+    <a href="#frame-20">蛋糕工艺与符号演变</a>
+    <a href="#frame-21">数字新生态</a>
+    <a href="#frame-23">地域风味与消费偏好</a>
+    <a href="#frame-22">设计说明</a>
+  </nav>
+  <main>
+    <section class="cover" id="cover" aria-labelledby="cover-title" hidden>
+      <button class="skip-intro" type="button">跳过片头</button>
+      <div class="cover-inner">
+        <img class="cover-emblem" src="./assets/cake-whole.png" alt="" width="1254" height="1254">
+        <h1 class="cover-title" id="cover-title" aria-label="仪式与品味"><span><img src="./assets/cover-title.svg" alt=""></span></h1>
+        <p class="cover-subtitle">西式蛋糕在中国的仪式建构与品味变迁</p>
+        <div class="cover-details">
+          <div class="cover-captions">
+            <p>从祝寿宴上的一块蛋糕，到社交平台上的一张照片。</p>
+            <p>我们用时间线、地图和图表，追踪西式蛋糕在中国的传播与本土化。</p>
+            <p>从制作工艺、地域口味到线上消费，看看一块蛋糕如何进入中国人的日常。</p>
+          </div>
+          <nav class="cover-options" aria-label="选择展板" hidden></nav>
+        </div>
+      </div>
+    </section>
+    <iframe class="board-interactive" id="interactive-board"
+      title="传播学实验二 · Frame 19 动态展板" hidden></iframe>
+    <iframe class="board-interactive" id="interactive-board-20"
+      title="传播学实验二 · Frame 20 动态展板" hidden></iframe>
+    <iframe class="board-interactive" id="interactive-board-21"
+      title="传播学实验二 · Frame 21 动态展板" hidden></iframe>
+    <iframe class="board-interactive" id="interactive-board-22"
+      title="传播学实验二 · Frame 22 动态展板" hidden></iframe>
+    <iframe class="board-interactive" id="interactive-board-23"
+      title="传播学实验二 · Frame 23 动态展板" hidden></iframe>
+    <figure class="board" id="board" hidden>
+      <img class="board-image" id="board-image" alt="传播学实验二展板">
+      <div class="chart-layer" id="chart-layer" aria-hidden="true"></div>
+    </figure>
+
+    <section class="file-prompt" id="file-prompt" aria-labelledby="file-prompt-title" hidden>
+      <h1 id="file-prompt-title">打开整张展板</h1>
+      <p>选择当前页面对应的 Figma 导出文件，或将文件拖到这里。</p>
+      <button id="select-file" type="button">选择展板文件</button>
+      <input id="file" type="file" accept=".svg,.png,image/svg+xml,image/png" hidden>
+      <p id="file-status" role="status" hidden></p>
+    </section>
+  </main>
+
+  <dialog class="video-dialog" id="poster-video-dialog" aria-labelledby="poster-video-title">
+    <header class="video-header">
+      <h2 id="poster-video-title"></h2>
+      <button class="video-close" type="button" aria-label="关闭视频" autofocus>×</button>
+    </header>
+    <div class="video-screen">
+      <video preload="metadata" playsinline aria-labelledby="poster-video-title"></video>
+      <p class="video-status" role="status" hidden></p>
+    </div>
+    <div class="video-controls">
+      <div class="video-timeline">
+        <input class="video-seek" type="range" min="0" max="0" value="0" step="0.1"
+          aria-label="播放进度" disabled>
+        <span class="video-time" aria-hidden="true">0:00 / 0:00</span>
+      </div>
+      <div class="video-actions">
+        <button class="video-previous" type="button">上一段</button>
+        <button class="video-play" type="button">播放</button>
+        <button class="video-next" type="button">下一段</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./video-player.js"></script>
+  <script>
+    const board = document.querySelector("#board");
+    const interactiveBoard = document.querySelector("#interactive-board");
+    const interactiveBoards = new Map([
+      ["19", interactiveBoard], ["20", document.querySelector("#interactive-board-20")],
+      ["21", document.querySelector("#interactive-board-21")],
+      ["22", document.querySelector("#interactive-board-22")],
+      ["23", document.querySelector("#interactive-board-23")]
+    ]);
+    let image = document.querySelector("#board-image");
+    const prompt = document.querySelector("#file-prompt");
+    const fileInput = document.querySelector("#file");
+    const status = document.querySelector("#file-status");
+    const pageNav = document.querySelector(".page-nav");
+    const links = [...pageNav.querySelectorAll('a[href^="#frame-"]')];
+    const cover = document.querySelector("#cover");
+    const options = cover.querySelector(".cover-options");
+    const captions = cover.querySelector(".cover-captions");
+    const skip = cover.querySelector(".skip-intro");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    for (const link of links) {
+      const option = link.cloneNode(true);
+      const label = document.createElement("span");
+      label.textContent = option.textContent;
+      option.replaceChildren(label);
+      option.style.setProperty("--order", options.children.length);
+      options.append(option);
+    }
+    let introTimer;
+    let introFinished = false;
+    const localFiles = new Map();
+    let frame;
+
+    function finishIntro() {
+      clearTimeout(introTimer);
+      introFinished = true;
+      const skipped = document.activeElement === skip;
+      cover.classList.remove("playing");
+      captions.hidden = true;
+      skip.hidden = true;
+      options.hidden = false;
+      if (skipped) options.firstElementChild.focus();
+    }
+    skip.addEventListener("click", finishIntro);
+    reducedMotion.addEventListener("change", event => {
+      if (event.matches && !cover.hidden) finishIntro();
+    });
+
+    function loadImage(url, fallback) {
+      const requestedFrame = frame;
+      for (const page of interactiveBoards.values()) page.hidden = true;
+      const next = image.cloneNode(false);
+      next.removeAttribute("src");
+      next.alt = `传播学实验二 · Frame ${frame}`;
+      image.replaceWith(next);
+      image = next;
+      board.hidden = true;
+      prompt.hidden = true;
+      status.hidden = true;
+
+      next.addEventListener("load", () => {
+        if (image !== next || frame !== requestedFrame) return;
+        board.hidden = false;
+      });
+      next.addEventListener("error", () => {
+        if (image !== next || frame !== requestedFrame) return;
+        if (fallback) {
+          loadImage(fallback);
+          return;
+        }
+        showError(`Frame ${frame} 暂时无法显示。`);
+        prompt.hidden = false;
+      });
+      next.src = url;
+    }
+
+    function showError(message) {
+      status.textContent = message;
+      status.hidden = false;
+    }
+
+    function openFile(file) {
+      if (!file || !frame) return;
+      if (!/\.(svg|png)$/i.test(file.name)) {
+        showError("请选择 SVG 或 PNG 展板文件。");
+        prompt.hidden = false;
+        return;
+      }
+      const oldUrl = localFiles.get(frame);
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      const url = URL.createObjectURL(file);
+      localFiles.set(frame, url);
+      loadImage(url);
+    }
+
+    function openPage() {
+      const page = links.find(link => link.hash === location.hash);
+      window.scrollTo(0, 0);
+      cover.hidden = Boolean(page);
+      pageNav.hidden = !page;
+      if (!page) {
+        frame = undefined;
+        document.title = "仪式与品味 · 数字展板";
+        board.hidden = true;
+        prompt.hidden = true;
+        for (const viewer of interactiveBoards.values()) viewer.hidden = true;
+        if (introFinished || reducedMotion.matches) finishIntro();
+        else if (!cover.classList.contains("playing")) {
+          cover.classList.add("playing");
+          introTimer = setTimeout(finishIntro, 9250);
+        }
+        return;
+      }
+      frame = page.hash.slice("#frame-".length);
+      document.title = `${page.textContent} · 仪式与品味`;
+      board.dataset.frame = frame;
+      for (const link of links) {
+        if (link.hash === `#frame-${frame}`) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      const activeBoard = interactiveBoards.get(frame);
+      if (activeBoard && !localFiles.has(frame)) {
+        board.hidden = true;
+        prompt.hidden = true;
+        for (const page of interactiveBoards.values()) page.hidden = page !== activeBoard;
+        if (!activeBoard.hasAttribute("src")) {
+          activeBoard.src = `./assets/frame-${frame}-motion.svg`;
+        }
+        return;
+      }
+      const source = `./assets/frame-${frame}`;
+      loadImage(localFiles.get(frame) ?? `${source}.svg`, `${source}.png`);
+    }
+
+    document.querySelector("#select-file").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      openFile(fileInput.files[0]);
+      fileInput.value = "";
+    });
+    document.addEventListener("dragover", event => {
+      if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+    });
+    document.addEventListener("drop", event => {
+      if (!event.dataTransfer.files.length) return;
+      event.preventDefault();
+      openFile(event.dataTransfer.files[0]);
+    });
+
+    window.addEventListener("hashchange", openPage);
+    connectPosterVideoPlayer({
+      getFrame: () => frame,
+      viewers: interactiveBoards,
+      pageNav,
+    });
+    openPage();
+  </script>
+</body>
+</html>
